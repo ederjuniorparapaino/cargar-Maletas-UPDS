@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPDS - Carga de Maletas a Moodle</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 0; }
+        .header-principal { background: linear-gradient(135deg, #003366 0%, #0066cc 100%); color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .marca-linea { font-size: 12px; letter-spacing: 2px; opacity: 0.8; }
+        .marca h1 { margin: 5px 0; font-size: 28px; }
+        .marca h1 span { color: #ffcc00; }
+        .marca p { margin: 0; font-size: 14px; opacity: 0.9; }
+        .header-derecha { text-align: right; }
+        .institucion { font-weight: bold; font-size: 16px; }
+        .metodologia { font-size: 12px; opacity: 0.8; }
+        
+        .contenedor { max-width: 800px; margin: 50px auto; padding: 0 20px; }
+        .panel { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; }
+        
+        h2 { color: #003366; margin-top: 0; }
+        p.descripcion { color: #666; margin-bottom: 30px; }
+        
+                .upload-zone { 
+            border: 2px dashed #0066cc; 
+            border-radius: 10px; 
+            padding: 40px; 
+            background: #f8fbff; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            margin-bottom: 30px; 
+            /* AGREGA ESTAS 3 LÍNEAS PARA CENTRAR TODO */
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+        }
+        .upload-zone:hover { background: #e6f0ff; }
+        .upload-icon { font-size: 40px; color: #0066cc; margin-bottom: 10px; }
+        .upload-text { text-align: center; } /* Centra el texto */
+        .upload-text strong { display: block; font-size: 18px; color: #003366; margin-bottom: 5px; }
+        .upload-text span { font-size: 14px; color: #666; }
+        
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 8px; color: #003366; }
+        .input-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        
+        .btn-subir { background-color: #198754; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; transition: background 0.3s; }
+        .btn-subir:hover { background-color: #146c43; }
+        .btn-subir:disabled { background-color: #ccc; cursor: not-allowed; }
+        
+        .status { margin-top: 20px; padding: 15px; border-radius: 8px; font-weight: bold; display: none; }
+        .status.success { background: #d1e7dd; color: #0f5132; display: block; }
+        .status.error { background: #f8d7da; color: #842029; display: block; }
+        .status.loading { background: #cff4fc; color: #055160; display: block; }
+        
+        /* Ocultar el input de archivo real */
+        #pdfFile { display: none; }
+    </style>
+</head>
+<body>
+    <header class="header-principal">
+        <div class="marca">
+            <div class="marca-linea">SISTEMA ACADÉMICO</div>
+            <h1>Carga de <span>Maletas</span></h1>
+            <p>Asistente automático para Moodle</p>
+        </div>
+        <div class="header-derecha">
+            <div class="institucion">UNIVERSIDAD PRIVADA DOMINGO SAVIO</div>
+            <div class="metodologia">SOCIOFORMACIÓN · PLANIFICACIÓN ACADÉMICA</div>
+        </div>
+    </header>
+
+    <main class="contenedor">
+        <section class="panel">
+            <h2>Sube tu Maleta Didáctica</h2>
+            <p class="descripcion">Sube el PDF generado previamente. El sistema lo analizará y creará las tareas y rúbricas automáticamente en tu curso de Moodle.</p>
+            
+            <label for="pdfFile" class="upload-zone" id="dropZone">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">
+                    <strong id="fileName">Haz clic aquí para subir el PDF</strong>
+                    <span>o arrastra y suelta tu archivo aquí</span>
+                </div>
+            </label>
+            <input type="file" id="pdfFile" accept=".pdf">
+
+            <div class="input-group">
+                <label for="idCurso">ID del Curso en Moodle:</label>
+                <input type="number" id="idCurso" value="2" placeholder="Ej: 2">
+                <small style="color: #666; font-size: 12px; margin-top: 5px; display: block;">Lo encuentras en la URL del curso: course/view.php?id=<b>2</b></small>
+            </div>
+
+            <button class="btn-subir" id="btnSubir" onclick="subirMoodle()">🚀 Subir Maleta a Moodle</button>
+            
+            <div id="status" class="status"></div>
+        </section>
+    </main>
+
+    <script>
+        // Efecto visual cuando se selecciona un archivo
+        const fileInput = document.getElementById('pdfFile');
+        const fileNameDisplay = document.getElementById('fileName');
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                fileNameDisplay.textContent = "✅ " + this.files[0].name;
+                fileNameDisplay.style.color = "#198754";
+            }
+        });
+
+        function subirMoodle() {
+            const idCurso = document.getElementById('idCurso').value;
+            const statusDiv = document.getElementById('status');
+            const btn = document.getElementById('btnSubir');
+            const archivo = fileInput.files[0];
+
+            if (!archivo) {
+                statusDiv.className = "status error";
+                statusDiv.innerHTML = "❌ Por favor, selecciona un archivo PDF primero.";
+                return;
+            }
+
+            // Cambiamos el estado visual
+            statusDiv.className = "status loading";
+            statusDiv.innerHTML = "⏳ Iniciando el robot en Chrome. Por favor, no cierres esta ventana...";
+            btn.disabled = true;
+            btn.textContent = "Procesando...";
+
+            // Enviamos la orden al servidor Python (Flask)
+            fetch('/ejecutar-moodle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_curso: idCurso })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    statusDiv.className = "status success";
+                    statusDiv.innerHTML = "🎉 ¡Maleta procesada y subida a Moodle con éxito!";
+                } else {
+                    statusDiv.className = "status error";
+                    statusDiv.innerHTML = "❌ Error: " + data.message;
+                }
+            })
+            .catch(error => {
+                statusDiv.className = "status error";
+                statusDiv.innerHTML = "❌ Error de conexión con el servidor local.";
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = "🚀 Subir Maleta a Moodle";
+            });
+        }
+    </script>
+</body>
+</html>
