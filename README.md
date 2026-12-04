@@ -1,0 +1,1 @@
+Sistema de carga automática de maletas didácticas. Para ejecutarlo, descarga el código, instala Python, ejecuta pip install -r requirements.txt y luego python app_web.py<img width="1281" height="956" alt="image" src="https://github.com/user-attachments/assets/95a3a933-0804-422c-8278-7cf9e37a294d" />
