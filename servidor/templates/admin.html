@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrador - Carga de Maletas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+    {% include "_cabecera.html" %}
+    <main class="contenedor ancho">
+        <section class="panel" style="text-align:left">
+            <h2>Panel del administrador</h2>
+            <p class="descripcion">Trabajos en curso y últimos registros. No se guardan los PDF ni su contenido, solo quién subió qué y si funcionó.</p>
+            <h3>En curso / recientes (memoria del servidor)</h3>
+            <div id="trabajos">Cargando…</div>
+            <h3>Historial</h3>
+            <div id="historial">Cargando…</div>
+        </section>
+    </main>
+    <script>
+        const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        async function cargar() {
+            try {
+                const r = await fetch('/api/admin/historial'); const d = await r.json();
+                document.getElementById('trabajos').innerHTML = d.trabajos.length ? d.trabajos.map(t =>
+                    `<details><summary><b>${esc(t.usuario)}</b> · ${esc(t.archivo)} · <span class="estado-${t.estado === 'error' ? 'error' : 'ok'}">${esc(t.estado)}</span> · ${t.progreso}% · ${esc(t.mensaje)}</summary><pre style="background:#1e1e1e;color:#d4d4d4;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:12px">${esc(t.log.join('\n'))}</pre></details>`).join('') : '<p>Ninguno.</p>';
+                document.getElementById('historial').innerHTML = `<table class="adm"><tr><th>Hora (UTC)</th><th>Docente</th><th>Archivo</th><th>Resultado</th><th>Detalle</th><th>Seg.</th></tr>` +
+                    d.historial.map(h => `<tr><td>${esc(h.hora.replace('T',' '))}</td><td>${esc(h.usuario)}</td><td>${esc(h.archivo)}</td><td class="estado-${h.estado === 'ok' ? 'ok' : 'error'}">${esc(h.estado)}</td><td>${esc(h.detalle)}</td><td>${h.segundos}</td></tr>`).join('') + `</table>`;
+            } catch (e) { document.getElementById('trabajos').textContent = 'No se pudo cargar: ' + e; }
+        }
+        cargar(); setInterval(cargar, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<header class="header-principal">
+    <div class="marca">
+        <div class="marca-linea">SISTEMA ACADÉMICO</div>
+        <h1>Carga de <span>Maletas</span></h1>
+        <p>Asistente automático para Moodle</p>
+    </div>
+    <div class="header-derecha">
+        <div class="institucion">UNIVERSIDAD PRIVADA DOMINGO SAVIO</div>
+        <div class="metodologia">SOCIOFORMACIÓN · PLANIFICACIÓN ACADÉMICA</div>
+        {% if usuario %}<div class="usuario">{{ usuario.nombre }} · {{ usuario.email }}
+            {% if admin %}<a href="/admin">Administrador</a>{% endif %}<a href="/logout">Salir</a></div>{% endif %}
+    </div>
+</header>

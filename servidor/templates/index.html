@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPDS - Carga de Maletas a Moodle</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+    {% include "_cabecera.html" %}
+
+    <main class="contenedor">
+        <section class="panel">
+            <h2>Sube tu Maleta Didáctica</h2>
+            <p class="descripcion">Sube el PDF de tu maleta. El sistema lo lee y, con la extensión de Chrome, crea las tareas y rúbricas en tu curso de Moodle usando tu propia sesión.</p>
+
+            <div id="ext" class="ext falta">
+                Comprobando la extensión de Chrome…
+            </div>
+
+            <div id="paso1">
+                <label for="pdfFile" class="upload-zone" id="dropZone">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">
+                        <strong id="fileName">Haz clic aquí para subir el PDF</strong>
+                        <span>o arrastra y suelta tu archivo aquí</span>
+                    </div>
+                </label>
+                <input type="file" id="pdfFile" accept=".pdf">
+
+                <div class="fila2">
+                    <div class="input-group">
+                        <label for="idCurso">ID del curso en Moodle:</label>
+                        <input type="number" id="idCurso" min="1" step="1" placeholder="Ej: 8" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="nombreCurso">Nombre exacto del curso:</label>
+                        <input type="text" id="nombreCurso" placeholder="Ej: ESTRUCTURA DE DATOS" required>
+                    </div>
+                </div>
+                <div class="input-group" style="margin-top:-10px">
+                    <small>Abre tu curso en Moodle: el ID es el número al final de la dirección (<code>course/view.php?id=<b>8</b></code>). Debe coincidir con el nombre; si no, la extensión se detiene sin modificar nada.</small>
+                </div>
+
+                <button class="btn-subir" id="btnLeer">📖 Leer mi maleta</button>
+            </div>
+
+            <div id="status" class="status"></div>
+            <div class="barra oculto" id="barraBox"><div id="barra"></div></div>
+
+            <div id="resultado" class="oculto" style="text-align:left">
+                <h3 style="color:#003366">Esto se creará en tu curso</h3>
+                <div id="avisos"></div>
+                <table class="tareas" id="tablaTareas"></table>
+                <button class="btn-subir" id="btnEnviar" disabled>🚀 Enviar a mi Moodle</button>
+                <button class="btn-sec" id="btnJson">Descargar copia (.json)</button>
+                <button class="btn-sec" id="btnOtra">Subir otro PDF</button>
+                <p style="font-size:13px;color:#666">Se abrirá una pestaña de tu Moodle. Si te pide iniciar sesión, hazlo allí; la extensión continúa sola. Un panel azul abajo a la derecha muestra el avance.</p>
+            </div>
+
+            <details class="registro oculto" id="registroBox">
+                <summary>Ver detalle del proceso</summary>
+                <pre id="registro"></pre>
+            </details>
+        </section>
+    </main>
+
+<script>
+const MOODLE_URL = {{ moodle_url|tojson }};
+const $ = id => document.getElementById(id);
+let jobId = null, tareas = [], extVersion = null, curso = {};
+
+// ---------- extension ----------
+function pingExtension() { window.postMessage({ tipo: 'MALETA_PING' }, location.origin); }
+window.addEventListener('message', e => {
+    if (e.source !== window || e.origin !== location.origin || !e.data) return;
+    if (e.data.tipo === 'MALETA_EXT_LISTA') { extVersion = e.data.version; pintarExtension(); }
+    if (e.data.tipo === 'MALETA_EXT_INICIADA') {
+        mostrar('success', '✅ La extensión recibió las actividades. Mira la pestaña de Moodle que se abrió.');
+    }
+    if (e.data.tipo === 'MALETA_EXT_ERROR') mostrar('error', '❌ ' + e.data.mensaje);
+});
+function pintarExtension() {
+    const caja = $('ext');
+    if (extVersion) {
+        caja.className = 'ext ok';
+        caja.innerHTML = '✅ Extensión de Chrome detectada (versión ' + extVersion + ').';
+    } else {
+        caja.className = 'ext falta';
+        caja.innerHTML = '⚠️ No se detecta la extensión de Chrome. <a href="/extension.zip">Descárgala aquí</a> y sigue la <a href="/instalar-extension" target="_blank">guía de instalación de 2 minutos</a>. Luego recarga esta página.';
+    }
+    $('btnEnviar').disabled = !(extVersion && tareas.length);
+}
+pintarExtension(); pingExtension();
+const pingTimer = setInterval(() => { if (extVersion) clearInterval(pingTimer); else pingExtension(); }, 1500);
+
+// ---------- subida ----------
+const fileInput = $('pdfFile'), drop = $('dropZone');
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) $('fileName').textContent = fileInput.files[0].name; });
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('arrastrando'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('arrastrando'); }));
+drop.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.toLowerCase().endsWith('.pdf')) { const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files; $('fileName').textContent = f.name; }
+    else mostrar('error', 'Solo se aceptan archivos PDF.');
+});
+
+function mostrar(tipo, texto) { const s = $('status'); s.className = 'status ' + tipo; s.textContent = texto; }
+function progreso(p) { $('barraBox').classList.remove('oculto'); $('barra').style.width = p + '%'; }
+
+$('btnLeer').addEventListener('click', async () => {
+    const idCurso = $('idCurso').value.trim(), nombre = $('nombreCurso').value.trim(), pdf = fileInput.files[0];
+    if (!/^[1-9]\d*$/.test(idCurso)) return mostrar('error', 'Escribe un ID de curso válido (número).');
+    if (!nombre) return mostrar('error', 'Escribe el nombre exacto del curso.');
+    if (!pdf) return mostrar('error', 'Selecciona el PDF de tu maleta.');
+    curso = { id: idCurso, nombre };
+
+    $('btnLeer').disabled = true; $('btnLeer').textContent = 'Procesando…';
+    mostrar('loading', '⏳ Subiendo el PDF…'); progreso(1);
+    const fd = new FormData(); fd.append('pdf_file', pdf);
+    try {
+        const r = await fetch('/api/convertir', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Error al subir.');
+        jobId = d.job_id; sondear();
+    } catch (e) { terminarError(e.message); }
+});
+
+function terminarError(msg) {
+    mostrar('error', '❌ ' + msg);
+    $('btnLeer').disabled = false; $('btnLeer').textContent = '📖 Leer mi maleta';
+}
+
+async function sondear() {
+    try {
+        const r = await fetch('/api/estado/' + jobId); const d = await r.json();
+        if (d.log && d.log.length) { $('registroBox').classList.remove('oculto'); $('registro').textContent = d.log.join('\n'); }
+        if (d.estado === 'procesando') { mostrar('loading', '⏳ ' + d.mensaje); progreso(d.progreso); return setTimeout(sondear, 2000); }
+        if (d.estado === 'listo') return cargarResultado();
+        terminarError(d.mensaje || 'Error desconocido.');
+    } catch (e) { terminarError('Se perdió la conexión: ' + e.message); }
+}
+
+async function cargarResultado() {
+    const r = await fetch('/api/resultado/' + jobId); const d = await r.json();
+    if (!r.ok) return terminarError(d.error || 'Resultado no disponible.');
+    tareas = d.tareas; progreso(100);
+    mostrar('success', '✅ Maleta leída: ' + tareas.length + ' actividades.');
+    $('paso1').classList.add('oculto');
+
+    const av = $('avisos'); av.innerHTML = '';
+    if (d.avisos.length) {
+        const ul = document.createElement('ul'); ul.className = 'aviso-lista';
+        d.avisos.forEach(a => { const li = document.createElement('li'); li.textContent = a; ul.appendChild(li); });
+        av.appendChild(ul);
+    }
+    const t = $('tablaTareas'); t.innerHTML = '<tr><th>Nombre en Moodle</th><th>Puntaje</th><th>Rúbrica</th></tr>';
+    tareas.forEach(x => {
+        const tr = t.insertRow();
+        tr.insertCell().textContent = x.nuevo_nombre;
+        const p = tr.insertCell(); p.className = 'num'; p.textContent = x.puntaje;
+        tr.insertCell().textContent = x.rubrica.length + ' indicadores · ' + x.rubrica.map(c => c.niveles.length).join('/') + ' niveles';
+    });
+    $('resultado').classList.remove('oculto');
+    pintarExtension();
+}
+
+$('btnEnviar').addEventListener('click', () => {
+    window.postMessage({ tipo: 'MALETA_APLICAR', datos: {
+        moodle_url: MOODLE_URL, id_curso: curso.id, nombre_curso: curso.nombre, tareas
+    } }, location.origin);
+    mostrar('loading', '⏳ Enviando a la extensión…');
+});
+$('btnJson').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(tareas, null, 2)], { type: 'application/json' }));
+    a.download = 'maleta_' + (curso.nombre || 'curso') + '.json'; a.click();
+});
+$('btnOtra').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

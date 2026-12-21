@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Carga de Maletas UPDS",
+  "version": "1.0.0",
+  "description": "Aplica las tareas y rubricas de tu Maleta Didactica en tu Moodle, usando tu propia sesion.",
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["__MOODLE__/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["__SERVIDOR__/*"],
+      "js": ["puente.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["__MOODLE__/*"],
+      "js": ["moodle.js"],
+      "css": ["panel.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": { "16": "icono16.png", "48": "icono48.png", "128": "icono128.png" }
+}

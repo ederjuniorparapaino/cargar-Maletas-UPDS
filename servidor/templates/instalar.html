@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instalar la extensión</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}"></head>
+<body>
+{% include "_cabecera.html" %}
+<main class="contenedor"><section class="panel" style="text-align:left">
+<h2>Instalar la extensión de Chrome (2 minutos, una sola vez)</h2>
+<ol style="line-height:1.9">
+<li><a href="/extension.zip"><b>Descarga la extensión (.zip)</b></a> y descomprímela en una carpeta fija (por ejemplo, Documentos). No la borres después.</li>
+<li>En Chrome abre <code>chrome://extensions</code> y activa <b>Modo de desarrollador</b> (arriba a la derecha).</li>
+<li>Pulsa <b>Cargar descomprimida</b> y elige la carpeta <code>carga-maletas-upds</code>.</li>
+<li>Vuelve a la <a href="/">página principal</a> y recárgala: debe decir «Extensión de Chrome detectada».</li>
+</ol>
+<p><b>¿Qué permisos usa?</b> Solo funciona en esta página y en tu Moodle. Trabaja con tu propia sesión de Moodle: tu contraseña nunca pasa por la extensión ni por el servidor.</p>
+<p>Cuando la extensión trabaja verás un panel azul abajo a la derecha con el avance; puedes pulsar <b>Cancelar</b> en cualquier momento.</p>
+</section></main></body></html>

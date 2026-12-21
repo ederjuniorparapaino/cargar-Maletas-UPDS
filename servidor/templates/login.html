@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresar - Carga de Maletas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+    {% include "_cabecera.html" %}
+    <main class="contenedor centro">
+        <section class="panel">
+            <h2>Ingresa con tu cuenta institucional</h2>
+            <p class="descripcion">Solo pueden entrar docentes con correo
+                {% for d in dominios %}<strong>@{{ d }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+            {% if error %}<div class="error-login">{{ error }}</div>{% endif %}
+            <a class="btn-google" href="/login/google">Ingresar con Google</a>
+        </section>
+    </main>
+</body>
+</html>

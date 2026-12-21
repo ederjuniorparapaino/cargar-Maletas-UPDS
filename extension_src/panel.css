@@ -1,0 +1,15 @@
+#maleta-panel{position:fixed;right:16px;bottom:16px;width:340px;max-height:70vh;overflow:auto;z-index:2147483647;background:#fff;color:#1a1a1a;border:2px solid #003366;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:14px/1.4 Arial,sans-serif}
+#maleta-panel .mp-cab{background:#003366;color:#fff;padding:8px 12px;font-weight:bold;border-radius:7px 7px 0 0}
+#maleta-panel .mp-cuerpo{padding:10px 12px}
+#maleta-panel .mp-estado{margin-bottom:8px;font-weight:bold}
+#maleta-panel .mp-estado.error{color:#b00020}
+#maleta-panel .mp-estado.ok{color:#1b6e2d}
+#maleta-panel .mp-barra{height:8px;background:#e3e8ee;border-radius:4px;overflow:hidden;margin-bottom:8px}
+#maleta-panel .mp-barra div{height:100%;background:#ffcc00;width:0;transition:width .4s}
+#maleta-panel ul{margin:0 0 8px;padding-left:18px;font-size:13px}
+#maleta-panel li.ok{color:#1b6e2d}
+#maleta-panel li.error{color:#b00020}
+#maleta-panel li.aviso{color:#8a5a00}
+#maleta-panel button{background:#b00020;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+#maleta-panel button.cerrar{background:#003366}
+#maleta-panel .mp-nota{font-size:12px;color:#555;margin-top:6px}
