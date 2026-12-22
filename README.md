@@ -1,20 +1,21 @@
-# Carga de Maletas a Moodle
+# Carga de Maletas a Moodle (versión web)
 
-Sube una Maleta Didáctica (PDF) y el robot crea las tareas y rúbricas en tu curso de Moodle.
+Los docentes suben el PDF de su Maleta Didáctica. El servidor lo lee (OCR + IA) y una
+**extensión de Chrome** crea las tareas y rúbricas en el Moodle del docente, usando la sesión
+del propio docente. El servidor nunca ve contraseñas ni cookies de Moodle.
 
-## Instalación
-```
-pip install flask groq python-dotenv playwright pymupdf pytesseract pillow
-playwright install chromium
-```
-Instala también [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) con el idioma **Spanish**.
+## Estructura
+- `servidor/`: aplicación web (Flask): login con Google, lectura del PDF, panel `/admin`.
+- `extension_src/`: extensión de Chrome (se descarga desde el sitio en `/extension.zip`).
+- `Dockerfile` y `render.yaml`: despliegue en Render.
+- `GUIA_DESPLIEGUE.md`: pasos de despliegue (Google, Render, extensión).
 
-## Configuración
-Copia `.env.example` como `.env` y completa `GROQ_API_KEY` (nunca subas el `.env`).
+## Variables de entorno (nunca se suben a Git)
+`GROQ_API_KEY`, `SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`ALLOWED_DOMAINS`, `ADMIN_EMAILS`, `MOODLE_URL`. Ver `.env.example`.
 
-## Uso
-```
-python app_web.py
-```
-Abre http://127.0.0.1:5000, sube el PDF, escribe el ID del curso y, cuando se abra Chrome, inicia sesión en Moodle.
-Sistema de carga automática de maletas didácticas. Para ejecutarlo, descarga el código, instala Python, ejecuta pip install -r requirements.txt y luego python app_web.py<img width="1281" height="956" alt="image" src="https://github.com/user-attachments/assets/95a3a933-0804-422c-8278-7cf9e37a294d" />
+## Uso del docente
+1. Entrar al link con la cuenta institucional.
+2. Instalar la extensión (`/instalar-extension`), una sola vez.
+3. Subir el PDF, escribir el ID y el nombre exacto del curso, leer y revisar las actividades.
+4. Pulsar **Enviar a mi Moodle**.
