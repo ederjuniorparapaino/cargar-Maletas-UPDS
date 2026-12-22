@@ -272,6 +272,19 @@ def validar_tareas(tareas):
             if len(puntos) != 6:
                 avisos.append(f"{ctx}: tiene {len(puntos)} niveles (se esperaban 6).")
 
+    # Una actividad con 100 puntos entre varias suele ser el total del curso mal leido:
+    # se corrige con lo que falta para sumar 100 (y se avisa para que el docente lo revise).
+    if abs(total - 100) > 0.01 and len(tareas) > 1:
+        sospechosas = [t for t in tareas if float(t["puntaje"]) >= 100]
+        if len(sospechosas) == 1:
+            t = sospechosas[0]
+            resto = 100 - (total - float(t["puntaje"]))
+            if resto > 0:
+                avisos.append(f"{t['nombre_actual']}: el puntaje leido era {float(t['puntaje']):g} (parece el total del curso); "
+                              f"se corrigio a {resto:g} para que todo sume 100. Revisalo.")
+                t["puntaje"] = f"{resto:g}"
+                total = 100.0
+
     if abs(total - 100) > 0.01:
         avisos.append(f"Los puntajes de las actividades suman {total:g} (no 100).")
 
