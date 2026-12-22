@@ -42,6 +42,7 @@
                 </div>
 
                 <button class="btn-subir" id="btnLeer">📖 Leer mi maleta</button>
+                <p style="text-align:center;margin:8px 0"><button type="button" class="btn-sec" id="btnCargarJson">Cargar copia (.json)</button><input type="file" id="jsonFile" accept=".json" style="display:none"></p>
             </div>
 
             <div id="status" class="status"></div>
@@ -140,9 +141,12 @@ async function sondear() {
     } catch (e) { terminarError('Se perdió la conexión: ' + e.message); }
 }
 
-async function cargarResultado() {
-    const r = await fetch('/api/resultado/' + jobId); const d = await r.json();
-    if (!r.ok) return terminarError(d.error || 'Resultado no disponible.');
+async function cargarResultado(datos) {
+    let d = datos;
+    if (!d) {
+        const r = await fetch('/api/resultado/' + jobId); d = await r.json();
+        if (!r.ok) return terminarError(d.error || 'Resultado no disponible.');
+    }
     tareas = d.tareas; progreso(100);
     mostrar('success', '✅ Maleta leída: ' + tareas.length + ' actividades.');
     $('paso1').classList.add('oculto');
@@ -176,6 +180,20 @@ $('btnJson').addEventListener('click', () => {
     a.download = 'maleta_' + (curso.nombre || 'curso') + '.json'; a.click();
 });
 $('btnOtra').addEventListener('click', () => location.reload());
+
+$('btnCargarJson').addEventListener('click', () => $('jsonFile').click());
+$('jsonFile').addEventListener('change', async () => {
+    const f = $('jsonFile').files[0]; if (!f) return;
+    const idCurso = $('idCurso').value.trim(), nombre = $('nombreCurso').value.trim();
+    if (!/^[1-9]\d*$/.test(idCurso) || !nombre) return mostrar('error', 'Primero escribe el ID y el nombre exacto del curso.');
+    try {
+        const t = JSON.parse(await f.text());
+        if (!Array.isArray(t) || !t.length) throw new Error('vacio');
+        curso = { id: idCurso, nombre };
+        await cargarResultado({ tareas: t, avisos: ['Actividades cargadas desde una copia .json.'] });
+    } catch (e) { mostrar('error', 'El archivo .json no es valido.'); }
+    $('jsonFile').value = '';
+});
 </script>
 </body>
 </html>
